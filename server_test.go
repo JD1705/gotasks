@@ -8,11 +8,12 @@ import (
 
 func TestReadNotes(t *testing.T) {
 
+	server := &NoteServer{}
+
 	t.Run("get 200 response", func(t *testing.T) {
 		request, _ := http.NewRequest(http.MethodGet, "/note/read/", nil)
 		response := httptest.NewRecorder()
 
-		server := &NoteServer{}
 		server.ServeHTTP(response, request)
 
 		got := response.Code
