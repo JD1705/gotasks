@@ -29,9 +29,9 @@ curl -X POST http://localhost:8000/note/write \
 | Method | Endpoint       | Description             |
 | ------ | -------------- | ----------------------- |
 | POST   | `/note/write`  | Write a note            |
-| GET    | `/note/read`   | Read an existing note   |
-| PUT    | `/note/update` | Update an existing note |
-| DELETE | `/note/delete` | Delete an existing note |
+| GET    | `/note/read/<id>`   | Read an existing note   |
+| PUT    | `/note/update/<id>` | Update an existing note |
+| DELETE | `/note/delete/<id>` | Delete an existing note |
 ## Structure
 ```text
 .
