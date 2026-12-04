@@ -9,9 +9,28 @@ import (
 	"testing"
 )
 
+type StubNoteStore struct {
+}
+
+func (s *StubNoteStore) GetNote(id string) *Note {
+	switch id {
+	case "1":
+		return &Note{
+			Title:       "buy groceries",
+			Description: "remember to buy groceries",
+		}
+	case "2":
+		return &Note{
+			Title:       "repair the pc",
+			Description: "remember to repair the pc",
+		}
+	}
+	return nil
+}
+
 func TestReadNotes(t *testing.T) {
 
-	server := &NoteServer{}
+	server := &NoteServer{&StubNoteStore{}}
 
 	t.Run("get 200 response", func(t *testing.T) {
 		request := newGetRequest(1)
@@ -39,6 +58,25 @@ func TestReadNotes(t *testing.T) {
 		want := &Note{
 			Title:       "buy groceries",
 			Description: "remember to buy groceries",
+		}
+
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v want %v", got, want)
+		}
+	})
+	t.Run("get a different note", func(t *testing.T) {
+		request := newGetRequest(2)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		body := response.Body
+		var got *Note
+		json.NewDecoder(body).Decode(&got)
+
+		want := &Note{
+			Title:       "repair the pc",
+			Description: "remember to repair the pc",
 		}
 
 		if !reflect.DeepEqual(got, want) {
