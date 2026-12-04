@@ -20,8 +20,15 @@ type Note struct {
 }
 
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/note/read/")
-	note := n.store.GetNote(id)
 
-	json.NewEncoder(w).Encode(note)
+	if r.Method == http.MethodPost {
+		w.WriteHeader(http.StatusCreated)
+	}
+
+	if r.Method == http.MethodGet {
+		id := strings.TrimPrefix(r.URL.Path, "/note/read/")
+		note := n.store.GetNote(id)
+
+		json.NewEncoder(w).Encode(note)
+	}
 }
