@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -13,7 +14,7 @@ func TestReadNotes(t *testing.T) {
 	server := &NoteServer{}
 
 	t.Run("get 200 response", func(t *testing.T) {
-		request, _ := http.NewRequest(http.MethodGet, "/note/read/1", nil)
+		request := newGetRequest(1)
 		response := httptest.NewRecorder()
 
 		server.ServeHTTP(response, request)
@@ -26,7 +27,7 @@ func TestReadNotes(t *testing.T) {
 		}
 	})
 	t.Run("get a note with title and description", func(t *testing.T) {
-		request, _ := http.NewRequest(http.MethodGet, "/note/read/1", nil)
+		request := newGetRequest(1)
 		response := httptest.NewRecorder()
 
 		server.ServeHTTP(response, request)
@@ -44,4 +45,15 @@ func TestReadNotes(t *testing.T) {
 			t.Errorf("got %v want %v", got, want)
 		}
 	})
+}
+
+///////////////////////////////////////////////////////////
+//
+//        Test Helpers
+//
+///////////////////////////////////////////////////////////
+
+func newGetRequest(id int) *http.Request {
+	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("/note/read/%d", id), nil)
+	return req
 }
