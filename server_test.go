@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -52,17 +53,12 @@ func TestReadNotes(t *testing.T) {
 		server.ServeHTTP(response, request)
 
 		body := response.Body
-		var got *Note
-		json.NewDecoder(body).Decode(&got)
-
 		want := &Note{
 			Title:       "buy groceries",
 			Description: "remember to buy groceries",
 		}
 
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("got %v want %v", got, want)
-		}
+		assertCorrectNote(t, body, want)
 	})
 	t.Run("get a different note", func(t *testing.T) {
 		request := newGetRequest(2)
@@ -71,17 +67,12 @@ func TestReadNotes(t *testing.T) {
 		server.ServeHTTP(response, request)
 
 		body := response.Body
-		var got *Note
-		json.NewDecoder(body).Decode(&got)
-
 		want := &Note{
 			Title:       "repair the pc",
 			Description: "remember to repair the pc",
 		}
 
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("got %v want %v", got, want)
-		}
+		assertCorrectNote(t, body, want)
 	})
 }
 
@@ -94,4 +85,14 @@ func TestReadNotes(t *testing.T) {
 func newGetRequest(id int) *http.Request {
 	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("/note/read/%d", id), nil)
 	return req
+}
+
+func assertCorrectNote(t testing.TB, body io.Reader, want *Note) {
+	t.Helper()
+	var got *Note
+	json.NewDecoder(body).Decode(&got)
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v want %v", got, want)
+	}
 }
