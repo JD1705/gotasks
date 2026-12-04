@@ -3,9 +3,15 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 )
 
+type NoteStore interface {
+	GetNote(id string) *Note
+}
+
 type NoteServer struct {
+	store NoteStore
 }
 
 type Note struct {
@@ -14,10 +20,8 @@ type Note struct {
 }
 
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	note := &Note{
-		Title:       "buy groceries",
-		Description: "remember to buy groceries",
-	}
+	id := strings.TrimPrefix(r.URL.Path, "/note/read/")
+	note := n.store.GetNote(id)
 
 	json.NewEncoder(w).Encode(note)
 }
