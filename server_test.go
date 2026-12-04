@@ -76,6 +76,23 @@ func TestReadNotes(t *testing.T) {
 	})
 }
 
+func TestWriteNotes(t *testing.T) {
+	server := &NoteServer{&StubNoteStore{}}
+	t.Run("status code 201 created when post", func(t *testing.T) {
+		request, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := response.Code
+		want := http.StatusCreated
+
+		if got != want {
+			t.Errorf("got %d want %d", got, want)
+		}
+	})
+}
+
 ///////////////////////////////////////////////////////////
 //
 //        Test Helpers
