@@ -26,36 +26,13 @@ type Note struct {
 
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
-	if r.Method == http.MethodPut {
-		body := r.Body
-		note := n.bodyExtractor(body)
-		if note == nil {
-			http.Error(w, "missing fields", http.StatusBadRequest)
-			return
-		}
-		n.store.UpdateNote(note)
-		w.WriteHeader(http.StatusAccepted)
-
-	}
-
-	if r.Method == http.MethodPost {
-		body := r.Body
-		note := n.bodyExtractor(body)
-		if note == nil {
-			http.Error(w, "missing fields", http.StatusBadRequest)
-			return
-		}
-		n.store.CreateNote(note.Title, note.Description)
-		w.WriteHeader(http.StatusCreated)
-
-	}
-
-	if r.Method == http.MethodGet {
-		id := strings.TrimPrefix(r.URL.Path, "/note/read/")
-		index, _ := strconv.Atoi(id)
-		note := n.store.GetNote(index)
-
-		json.NewEncoder(w).Encode(note)
+	switch r.Method {
+	case http.MethodGet:
+		n.retrieveNote(w, r)
+	case http.MethodPost:
+		n.writeNote(w, r)
+	case http.MethodPut:
+		n.updateNote(w, r)
 	}
 }
 
@@ -70,4 +47,35 @@ func (n *NoteServer) bodyExtractor(body io.ReadCloser) *Note {
 		return note
 	}
 	return nil
+}
+
+func (n *NoteServer) retrieveNote(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/note/read/")
+	index, _ := strconv.Atoi(id)
+	note := n.store.GetNote(index)
+
+	json.NewEncoder(w).Encode(note)
+}
+
+func (n *NoteServer) writeNote(w http.ResponseWriter, r *http.Request) {
+	body := r.Body
+	note := n.bodyExtractor(body)
+	if note == nil {
+		http.Error(w, "missing fields", http.StatusBadRequest)
+		return
+	}
+	n.store.CreateNote(note.Title, note.Description)
+	w.WriteHeader(http.StatusCreated)
+}
+
+func (n *NoteServer) updateNote(w http.ResponseWriter, r *http.Request) {
+	body := r.Body
+	note := n.bodyExtractor(body)
+	if note == nil {
+		http.Error(w, "missing fields", http.StatusBadRequest)
+		return
+	}
+	n.store.UpdateNote(note)
+	w.WriteHeader(http.StatusAccepted)
+
 }
