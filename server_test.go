@@ -111,10 +111,7 @@ func TestWriteNotes(t *testing.T) {
 			Title:       "write a song",
 			Description: "compose a new song",
 		}
-
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("note stored incorrectly: got %v want %v", got, want)
-		}
+		assertNote(t, got, want)
 
 		gotStatus := response.Code
 		wantStatus := http.StatusCreated
@@ -172,9 +169,7 @@ func TestUpdateNotes(t *testing.T) {
 		got := server.store.GetNote(body.ID)
 		want := body
 		assertStatusCode(t, response.Code, http.StatusAccepted)
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("got %v want %v", got, want)
-		}
+		assertNote(t, got, want)
 	})
 }
 
@@ -219,5 +214,12 @@ func assertBodyString(t testing.TB, got, want string) {
 	t.Helper()
 	if got != want {
 		t.Errorf("got %q want %q", got, want)
+	}
+}
+
+func assertNote(t testing.TB, got, want *Note) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v want %v", got, want)
 	}
 }
