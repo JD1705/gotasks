@@ -122,6 +122,28 @@ func TestWriteNotes(t *testing.T) {
 		got := response.Body.String()
 		want := "missing fields\n"
 
+		gotStatus := response.Code
+		wantStatus := http.StatusBadRequest
+		assertStatusCode(t, gotStatus, wantStatus)
+		if got != want {
+			t.Errorf("got %q want %q", got, want)
+		}
+	})
+	t.Run("return error with a request with missing fields", func(t *testing.T) {
+		body := &Note{ID: 1, Title: "only a title"}
+		out, _ := json.Marshal(body)
+
+		request := newPostRequest(out)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := response.Body.String()
+		want := "missing fields\n"
+
+		gotStatus := response.Code
+		wantStatus := http.StatusBadRequest
+		assertStatusCode(t, gotStatus, wantStatus)
 		if got != want {
 			t.Errorf("got %q want %q", got, want)
 		}
