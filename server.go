@@ -3,11 +3,13 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
 type NoteStore interface {
-	GetNote(id string) *Note
+	GetNote(id int) *Note
+	CreateNote(title, description string)
 }
 
 type NoteServer struct {
@@ -15,19 +17,26 @@ type NoteServer struct {
 }
 
 type Note struct {
-	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"`
+	ID          int    `json:"id,omitempty"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
 }
 
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost {
 		w.WriteHeader(http.StatusCreated)
+
+		var note *Note
+		json.NewDecoder(r.Body).Decode(&note)
+
+		n.store.CreateNote(note.Title, note.Description)
 	}
 
 	if r.Method == http.MethodGet {
 		id := strings.TrimPrefix(r.URL.Path, "/note/read/")
-		note := n.store.GetNote(id)
+		index, _ := strconv.Atoi(id)
+		note := n.store.GetNote(index)
 
 		json.NewEncoder(w).Encode(note)
 	}
