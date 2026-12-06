@@ -35,6 +35,14 @@ func (s *StubNoteStore) CreateNote(title, description string) {
 	}
 }
 
+func (s *StubNoteStore) UpdateNote(note *Note) {
+	s.notes[note.ID] = Note{
+		note.ID,
+		note.Title,
+		note.Description,
+	}
+}
+
 func TestReadNotes(t *testing.T) {
 
 	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
@@ -143,6 +151,30 @@ func TestWriteNotes(t *testing.T) {
 		wantStatus := http.StatusBadRequest
 		assertStatusCode(t, gotStatus, wantStatus)
 		assertBodyString(t, got, want)
+	})
+}
+
+func TestUpdateNotes(t *testing.T) {
+	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
+		1: {1, "buy groceries", "remember to buy groceries"},
+		2: {2, "repair the pc", "remember to repair the pc"},
+	}}}
+
+	t.Run("update a note through the ID", func(t *testing.T) {
+		body := &Note{1, "buy groceries", "remember to buy tomatos, potatos & onions"}
+		out, _ := json.Marshal(body)
+
+		request, _ := http.NewRequest(http.MethodPut, fmt.Sprintf("/note/update/%d", 1), bytes.NewBuffer(out))
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := server.store.GetNote(body.ID)
+		want := body
+		assertStatusCode(t, response.Code, http.StatusAccepted)
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v want %v", got, want)
+		}
 	})
 }
 
