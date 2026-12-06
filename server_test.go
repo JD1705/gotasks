@@ -92,7 +92,7 @@ func TestWriteNotes(t *testing.T) {
 
 		out, _ := json.Marshal(body)
 
-		request, _ := http.NewRequest(http.MethodPost, "/note/create/", bytes.NewBuffer(out))
+		request := newPostRequest(out)
 		response := httptest.NewRecorder()
 
 		server.ServeHTTP(response, request)
@@ -114,7 +114,7 @@ func TestWriteNotes(t *testing.T) {
 
 	})
 	t.Run("returns an error when the body is nil", func(t *testing.T) {
-		request, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
+		request := newPostRequest(nil)
 		response := httptest.NewRecorder()
 
 		server.ServeHTTP(response, request)
@@ -136,6 +136,15 @@ func TestWriteNotes(t *testing.T) {
 
 func newGetRequest(id int) *http.Request {
 	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("/note/read/%d", id), nil)
+	return req
+}
+
+func newPostRequest(body []byte) *http.Request {
+	if body != nil {
+		req, _ := http.NewRequest(http.MethodPost, "/note/create/", bytes.NewBuffer(body))
+		return req
+	}
+	req, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
 	return req
 }
 
