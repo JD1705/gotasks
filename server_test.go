@@ -113,6 +113,19 @@ func TestWriteNotes(t *testing.T) {
 		assertStatusCode(t, gotStatus, wantStatus)
 
 	})
+	t.Run("returns an error when the body is nil", func(t *testing.T) {
+		request, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := response.Body.String()
+		want := "missing fields\n"
+
+		if got != want {
+			t.Errorf("got %q want %q", got, want)
+		}
+	})
 }
 
 ///////////////////////////////////////////////////////////
