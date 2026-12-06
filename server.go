@@ -28,8 +28,12 @@ func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 
 		var note *Note
-		json.NewDecoder(r.Body).Decode(&note)
-
+		body := r.Body
+		if body == nil {
+			http.Error(w, "missing fields", http.StatusBadRequest)
+			return
+		}
+		json.NewDecoder(body).Decode(&note)
 		n.store.CreateNote(note.Title, note.Description)
 	}
 
