@@ -51,9 +51,7 @@ func TestReadNotes(t *testing.T) {
 		got := response.Code
 		want := http.StatusOK
 
-		if got != want {
-			t.Errorf("got %d want %d", got, want)
-		}
+		assertStatusCode(t, got, want)
 	})
 	t.Run("get a note with title and description", func(t *testing.T) {
 		request := newGetRequest(1)
@@ -112,9 +110,7 @@ func TestWriteNotes(t *testing.T) {
 
 		gotStatus := response.Code
 		wantStatus := http.StatusCreated
-		if gotStatus != wantStatus {
-			t.Errorf("got %d want %d", gotStatus, wantStatus)
-		}
+		assertStatusCode(t, gotStatus, wantStatus)
 
 	})
 }
@@ -137,5 +133,12 @@ func assertCorrectNote(t testing.TB, body io.Reader, want *Note) {
 
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v want %v", got, want)
+	}
+}
+
+func assertStatusCode(t testing.TB, got, want int) {
+	t.Helper()
+	if got != want {
+		t.Errorf("didnt get correct status code: got %d want %d", got, want)
 	}
 }
