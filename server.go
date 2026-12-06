@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -25,14 +26,9 @@ type Note struct {
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost {
-		var note *Note
 		body := r.Body
-		if body == nil {
-			http.Error(w, "missing fields", http.StatusBadRequest)
-			return
-		}
-		json.NewDecoder(body).Decode(&note)
-		if note.Title == "" || note.Description == "" || note.ID == 0 {
+		note := n.bodyExtractor(body)
+		if note == nil {
 			http.Error(w, "missing fields", http.StatusBadRequest)
 			return
 		}
@@ -48,4 +44,17 @@ func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		json.NewEncoder(w).Encode(note)
 	}
+}
+
+func (n *NoteServer) bodyExtractor(body io.ReadCloser) *Note {
+	var note *Note
+	if body != nil {
+		json.NewDecoder(body).Decode(&note)
+		if note.Title == "" || note.Description == "" || note.ID == 0 {
+			return nil
+		}
+
+		return note
+	}
+	return nil
 }
