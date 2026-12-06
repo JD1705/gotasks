@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -11,27 +12,35 @@ import (
 )
 
 type StubNoteStore struct {
+	notes map[int]Note
 }
 
-func (s *StubNoteStore) GetNote(id string) *Note {
-	switch id {
-	case "1":
-		return &Note{
-			Title:       "buy groceries",
-			Description: "remember to buy groceries",
-		}
-	case "2":
-		return &Note{
-			Title:       "repair the pc",
-			Description: "remember to repair the pc",
+func (s *StubNoteStore) GetNote(id int) *Note {
+	note := &Note{
+		ID:          id,
+		Title:       s.notes[id].Title,
+		Description: s.notes[id].Description,
+	}
+	return note
+}
+
+func (s *StubNoteStore) CreateNote(title, description string) {
+	if s.notes == nil {
+		s.notes = make(map[int]Note)
+		s.notes[1] = Note{
+			ID:          1,
+			Title:       title,
+			Description: description,
 		}
 	}
-	return nil
 }
 
 func TestReadNotes(t *testing.T) {
 
-	server := &NoteServer{&StubNoteStore{}}
+	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
+		1: {1, "buy groceries", "remember to buy groceries"},
+		2: {2, "repair the pc", "remember to repair the pc"},
+	}}}
 
 	t.Run("get 200 response", func(t *testing.T) {
 		request := newGetRequest(1)
@@ -54,6 +63,7 @@ func TestReadNotes(t *testing.T) {
 
 		body := response.Body
 		want := &Note{
+			ID:          1,
 			Title:       "buy groceries",
 			Description: "remember to buy groceries",
 		}
@@ -68,6 +78,7 @@ func TestReadNotes(t *testing.T) {
 
 		body := response.Body
 		want := &Note{
+			ID:          2,
 			Title:       "repair the pc",
 			Description: "remember to repair the pc",
 		}
@@ -78,18 +89,33 @@ func TestReadNotes(t *testing.T) {
 
 func TestWriteNotes(t *testing.T) {
 	server := &NoteServer{&StubNoteStore{}}
-	t.Run("status code 201 created when post", func(t *testing.T) {
-		request, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
+	t.Run("write a note", func(t *testing.T) {
+		body := Note{1, "write a song", "compose a new song"}
+
+		out, _ := json.Marshal(body)
+
+		request, _ := http.NewRequest(http.MethodPost, "/note/create/", bytes.NewBuffer(out))
 		response := httptest.NewRecorder()
 
 		server.ServeHTTP(response, request)
 
-		got := response.Code
-		want := http.StatusCreated
-
-		if got != want {
-			t.Errorf("got %d want %d", got, want)
+		got := server.store.GetNote(1)
+		want := &Note{
+			ID:          1,
+			Title:       "write a song",
+			Description: "compose a new song",
 		}
+
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("note stored incorrectly: got %v want %v", got, want)
+		}
+
+		gotStatus := response.Code
+		wantStatus := http.StatusCreated
+		if gotStatus != wantStatus {
+			t.Errorf("got %d want %d", gotStatus, wantStatus)
+		}
+
 	})
 }
 
