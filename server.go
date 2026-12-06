@@ -11,6 +11,7 @@ import (
 type NoteStore interface {
 	GetNote(id int) *Note
 	CreateNote(title, description string)
+	UpdateNote(note *Note)
 }
 
 type NoteServer struct {
@@ -24,6 +25,18 @@ type Note struct {
 }
 
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+
+	if r.Method == http.MethodPut {
+		body := r.Body
+		note := n.bodyExtractor(body)
+		if note == nil {
+			http.Error(w, "missing fields", http.StatusBadRequest)
+			return
+		}
+		n.store.UpdateNote(note)
+		w.WriteHeader(http.StatusAccepted)
+
+	}
 
 	if r.Method == http.MethodPost {
 		body := r.Body
