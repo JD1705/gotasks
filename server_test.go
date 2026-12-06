@@ -125,9 +125,7 @@ func TestWriteNotes(t *testing.T) {
 		gotStatus := response.Code
 		wantStatus := http.StatusBadRequest
 		assertStatusCode(t, gotStatus, wantStatus)
-		if got != want {
-			t.Errorf("got %q want %q", got, want)
-		}
+		assertBodyString(t, got, want)
 	})
 	t.Run("return error with a request with missing fields", func(t *testing.T) {
 		body := &Note{ID: 1, Title: "only a title"}
@@ -144,9 +142,7 @@ func TestWriteNotes(t *testing.T) {
 		gotStatus := response.Code
 		wantStatus := http.StatusBadRequest
 		assertStatusCode(t, gotStatus, wantStatus)
-		if got != want {
-			t.Errorf("got %q want %q", got, want)
-		}
+		assertBodyString(t, got, want)
 	})
 }
 
@@ -184,5 +180,12 @@ func assertStatusCode(t testing.TB, got, want int) {
 	t.Helper()
 	if got != want {
 		t.Errorf("didnt get correct status code: got %d want %d", got, want)
+	}
+}
+
+func assertBodyString(t testing.TB, got, want string) {
+	t.Helper()
+	if got != want {
+		t.Errorf("got %q want %q", got, want)
 	}
 }
