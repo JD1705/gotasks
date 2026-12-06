@@ -25,8 +25,6 @@ type Note struct {
 func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method == http.MethodPost {
-		w.WriteHeader(http.StatusCreated)
-
 		var note *Note
 		body := r.Body
 		if body == nil {
@@ -34,7 +32,13 @@ func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		json.NewDecoder(body).Decode(&note)
+		if note.Title == "" || note.Description == "" || note.ID == 0 {
+			http.Error(w, "missing fields", http.StatusBadRequest)
+			return
+		}
 		n.store.CreateNote(note.Title, note.Description)
+		w.WriteHeader(http.StatusCreated)
+
 	}
 
 	if r.Method == http.MethodGet {
