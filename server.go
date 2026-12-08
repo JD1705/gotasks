@@ -11,7 +11,8 @@ import (
 type NoteStore interface {
 	GetNote(id int) *Note
 	CreateNote(title, description string)
-	UpdateNote(note *Note)
+	UpdateNote(id int, note *Note)
+	DeleteNote(id int)
 }
 
 type NoteServer struct {
@@ -33,6 +34,8 @@ func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		n.writeNote(w, r)
 	case http.MethodPut:
 		n.updateNote(w, r)
+	case http.MethodDelete:
+		n.deleteNote(r)
 	}
 }
 
@@ -69,13 +72,19 @@ func (n *NoteServer) writeNote(w http.ResponseWriter, r *http.Request) {
 }
 
 func (n *NoteServer) updateNote(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/note/update/"))
 	body := r.Body
 	note := n.bodyExtractor(body)
 	if note == nil {
 		http.Error(w, "missing fields", http.StatusBadRequest)
 		return
 	}
-	n.store.UpdateNote(note)
+	n.store.UpdateNote(id, note)
 	w.WriteHeader(http.StatusAccepted)
 
+}
+
+func (n *NoteServer) deleteNote(r *http.Request) {
+	id, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/note/delete/"))
+	n.store.DeleteNote(id)
 }
