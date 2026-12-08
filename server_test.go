@@ -16,12 +16,11 @@ type StubNoteStore struct {
 }
 
 func (s *StubNoteStore) GetNote(id int) *Note {
-	note := &Note{
-		ID:          id,
-		Title:       s.notes[id].Title,
-		Description: s.notes[id].Description,
+	note, ok := s.notes[id]
+	if !ok {
+		return nil
 	}
-	return note
+	return &note
 }
 
 func (s *StubNoteStore) CreateNote(title, description string) {
@@ -35,12 +34,16 @@ func (s *StubNoteStore) CreateNote(title, description string) {
 	}
 }
 
-func (s *StubNoteStore) UpdateNote(note *Note) {
-	s.notes[note.ID] = Note{
+func (s *StubNoteStore) UpdateNote(id int, note *Note) {
+	s.notes[id] = Note{
 		note.ID,
 		note.Title,
 		note.Description,
 	}
+}
+
+func (s *StubNoteStore) DeleteNote(id int) {
+	delete(s.notes, id)
 }
 
 func TestReadNotes(t *testing.T) {
@@ -166,10 +169,30 @@ func TestUpdateNotes(t *testing.T) {
 
 		server.ServeHTTP(response, request)
 
-		got := server.store.GetNote(body.ID)
+		got := server.store.GetNote(1)
 		want := body
 		assertStatusCode(t, response.Code, http.StatusAccepted)
 		assertNote(t, got, want)
+	})
+}
+
+func TestDeleteNotes(t *testing.T) {
+	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
+		1: {1, "buy groceries", "remember to buy groceries"},
+		2: {2, "repair the pc", "remember to repair the pc"},
+	}}}
+
+	t.Run("delete a note from its ID", func(t *testing.T) {
+		request, _ := http.NewRequest(http.MethodDelete, "/note/delete/1", nil)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		assertStatusCode(t, response.Code, http.StatusOK)
+		got := server.store.GetNote(1)
+		if got != nil {
+			t.Errorf("got %v want %v", got, nil)
+		}
 	})
 }
 
