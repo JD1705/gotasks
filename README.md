@@ -14,6 +14,16 @@ git clone https://github.com/JD1705/gotasks.git
 cd gotasks
 go build
 ```
+### Configuration
+configure the env variables
+```.env
+# sqlite file
+DB_PATH=notes.db
+
+# server port
+PORT=5000
+```
+or copy the `.env.example` content into the `.env` file
 ## Usage
 ```bash
 # run the binary after building (see `install from source`) to start the server
@@ -35,6 +45,7 @@ curl -X POST http://localhost:8000/note/write \
 ## Structure
 ```text
 .
+├── .env.example
 ├── database.go
 ├── getenv.go
 ├── go.mod
