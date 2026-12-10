@@ -1,2 +1,5 @@
 /gotasks
 /data/
+*.db
+*.log
+.env
