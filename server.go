@@ -17,33 +17,34 @@ type NoteStore interface {
 
 type NoteServer struct {
 	store NoteStore
+	http.Handler
 }
 
 type Note struct {
-	ID          int    `json:"id,omitempty"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 }
 
-func (n *NoteServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func NewNoteServer(store NoteStore) *NoteServer {
+	p := new(NoteServer)
+	p.store = store
 
-	switch r.Method {
-	case http.MethodGet:
-		n.retrieveNote(w, r)
-	case http.MethodPost:
-		n.writeNote(w, r)
-	case http.MethodPut:
-		n.updateNote(w, r)
-	case http.MethodDelete:
-		n.deleteNote(r)
-	}
+	router := http.NewServeMux()
+	router.Handle("/note/read/{id}", http.HandlerFunc(p.retrieveNote))
+	router.Handle("/note/write", http.HandlerFunc(p.writeNote))
+	router.Handle("/note/update/{id}", http.HandlerFunc(p.updateNote))
+	router.Handle("/note/delete/{id}", http.HandlerFunc(p.deleteNote))
+
+	p.Handler = router
+
+	return p
 }
 
 func (n *NoteServer) bodyExtractor(body io.ReadCloser) *Note {
 	var note *Note
 	if body != nil {
 		json.NewDecoder(body).Decode(&note)
-		if note.Title == "" || note.Description == "" || note.ID == 0 {
+		if note.Title == "" || note.Description == "" {
 			return nil
 		}
 
@@ -57,6 +58,8 @@ func (n *NoteServer) retrieveNote(w http.ResponseWriter, r *http.Request) {
 	index, _ := strconv.Atoi(id)
 	note := n.store.GetNote(index)
 
+	logger.Printf("note: %q", note)
+	w.Header().Add("content-type", "application/json")
 	json.NewEncoder(w).Encode(note)
 }
 
@@ -67,6 +70,7 @@ func (n *NoteServer) writeNote(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing fields", http.StatusBadRequest)
 		return
 	}
+	logger.Printf("note title: %s | note description: %s", note.Title, note.Description)
 	n.store.CreateNote(note.Title, note.Description)
 	w.WriteHeader(http.StatusCreated)
 }
@@ -84,7 +88,7 @@ func (n *NoteServer) updateNote(w http.ResponseWriter, r *http.Request) {
 
 }
 
-func (n *NoteServer) deleteNote(r *http.Request) {
+func (n *NoteServer) deleteNote(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/note/delete/"))
 	n.store.DeleteNote(id)
 }
