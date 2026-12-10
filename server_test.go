@@ -12,6 +12,7 @@ import (
 )
 
 type StubNoteStore struct {
+	id    int
 	notes map[int]Note
 }
 
@@ -26,8 +27,7 @@ func (s *StubNoteStore) GetNote(id int) *Note {
 func (s *StubNoteStore) CreateNote(title, description string) {
 	if s.notes == nil {
 		s.notes = make(map[int]Note)
-		s.notes[1] = Note{
-			ID:          1,
+		s.notes[s.id] = Note{
 			Title:       title,
 			Description: description,
 		}
@@ -36,7 +36,6 @@ func (s *StubNoteStore) CreateNote(title, description string) {
 
 func (s *StubNoteStore) UpdateNote(id int, note *Note) {
 	s.notes[id] = Note{
-		note.ID,
 		note.Title,
 		note.Description,
 	}
@@ -48,10 +47,10 @@ func (s *StubNoteStore) DeleteNote(id int) {
 
 func TestReadNotes(t *testing.T) {
 
-	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
-		1: {1, "buy groceries", "remember to buy groceries"},
-		2: {2, "repair the pc", "remember to repair the pc"},
-	}}}
+	server := NewNoteServer(&StubNoteStore{notes: map[int]Note{
+		1: {"buy groceries", "remember to buy groceries"},
+		2: {"repair the pc", "remember to repair the pc"},
+	}})
 
 	t.Run("get 200 response", func(t *testing.T) {
 		request := newGetRequest(1)
@@ -72,7 +71,6 @@ func TestReadNotes(t *testing.T) {
 
 		body := response.Body
 		want := &Note{
-			ID:          1,
 			Title:       "buy groceries",
 			Description: "remember to buy groceries",
 		}
@@ -87,7 +85,6 @@ func TestReadNotes(t *testing.T) {
 
 		body := response.Body
 		want := &Note{
-			ID:          2,
 			Title:       "repair the pc",
 			Description: "remember to repair the pc",
 		}
@@ -97,20 +94,21 @@ func TestReadNotes(t *testing.T) {
 }
 
 func TestWriteNotes(t *testing.T) {
-	server := &NoteServer{&StubNoteStore{}}
+	store := &StubNoteStore{}
+	server := NewNoteServer(store)
 	t.Run("write a note", func(t *testing.T) {
-		body := Note{1, "write a song", "compose a new song"}
+		body := Note{"write a song", "compose a new song"}
 
 		out, _ := json.Marshal(body)
 
 		request := newPostRequest(out)
 		response := httptest.NewRecorder()
 
+		store.id = 1
 		server.ServeHTTP(response, request)
 
 		got := server.store.GetNote(1)
 		want := &Note{
-			ID:          1,
 			Title:       "write a song",
 			Description: "compose a new song",
 		}
@@ -136,7 +134,7 @@ func TestWriteNotes(t *testing.T) {
 		assertBodyString(t, got, want)
 	})
 	t.Run("return error with a request with missing fields", func(t *testing.T) {
-		body := &Note{ID: 1, Title: "only a title"}
+		body := &Note{Title: "only a title"}
 		out, _ := json.Marshal(body)
 
 		request := newPostRequest(out)
@@ -155,13 +153,13 @@ func TestWriteNotes(t *testing.T) {
 }
 
 func TestUpdateNotes(t *testing.T) {
-	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
-		1: {1, "buy groceries", "remember to buy groceries"},
-		2: {2, "repair the pc", "remember to repair the pc"},
-	}}}
+	server := NewNoteServer(&StubNoteStore{notes: map[int]Note{
+		1: {"buy groceries", "remember to buy groceries"},
+		2: {"repair the pc", "remember to repair the pc"},
+	}})
 
 	t.Run("update a note through the ID", func(t *testing.T) {
-		body := &Note{1, "buy groceries", "remember to buy tomatos, potatos & onions"}
+		body := &Note{"buy groceries", "remember to buy tomatos, potatos & onions"}
 		out, _ := json.Marshal(body)
 
 		request, _ := http.NewRequest(http.MethodPut, fmt.Sprintf("/note/update/%d", 1), bytes.NewBuffer(out))
@@ -177,10 +175,10 @@ func TestUpdateNotes(t *testing.T) {
 }
 
 func TestDeleteNotes(t *testing.T) {
-	server := &NoteServer{&StubNoteStore{notes: map[int]Note{
-		1: {1, "buy groceries", "remember to buy groceries"},
-		2: {2, "repair the pc", "remember to repair the pc"},
-	}}}
+	server := NewNoteServer(&StubNoteStore{notes: map[int]Note{
+		1: {"buy groceries", "remember to buy groceries"},
+		2: {"repair the pc", "remember to repair the pc"},
+	}})
 
 	t.Run("delete a note from its ID", func(t *testing.T) {
 		request, _ := http.NewRequest(http.MethodDelete, "/note/delete/1", nil)
@@ -209,10 +207,10 @@ func newGetRequest(id int) *http.Request {
 
 func newPostRequest(body []byte) *http.Request {
 	if body != nil {
-		req, _ := http.NewRequest(http.MethodPost, "/note/create/", bytes.NewBuffer(body))
+		req, _ := http.NewRequest(http.MethodPost, "/note/write", bytes.NewBuffer(body))
 		return req
 	}
-	req, _ := http.NewRequest(http.MethodPost, "/note/create/", nil)
+	req, _ := http.NewRequest(http.MethodPost, "/note/write", nil)
 	return req
 }
 
