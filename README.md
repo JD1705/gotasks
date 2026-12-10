@@ -35,8 +35,16 @@ curl -X POST http://localhost:8000/note/write \
 ## Structure
 ```text
 .
+├── database.go
+├── getenv.go
 ├── go.mod
-└── README.md
+├── go.sum
+├── LICENSE
+├── logger.go
+├── main.go
+├── README.md
+├── server.go
+└── server_test.go
 ```
 ## Testing
 ```bash
