@@ -58,7 +58,6 @@ func (n *NoteServer) retrieveNote(w http.ResponseWriter, r *http.Request) {
 	index, _ := strconv.Atoi(id)
 	note := n.store.GetNote(index)
 
-	logger.Printf("note: %q", note)
 	w.Header().Add("content-type", "application/json")
 	json.NewEncoder(w).Encode(note)
 }
@@ -70,7 +69,6 @@ func (n *NoteServer) writeNote(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing fields", http.StatusBadRequest)
 		return
 	}
-	logger.Printf("note title: %s | note description: %s", note.Title, note.Description)
 	n.store.CreateNote(note.Title, note.Description)
 	w.WriteHeader(http.StatusCreated)
 }
