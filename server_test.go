@@ -91,6 +91,17 @@ func TestReadNotes(t *testing.T) {
 
 		assertCorrectNote(t, body, want)
 	})
+	t.Run("get an error if doesnt find a note", func(t *testing.T) {
+		request := newGetRequest(3)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := response.Body.String()
+		want := "couldnt find the note, try another ID\n"
+		assertStatusCode(t, response.Code, http.StatusNotFound)
+		assertBodyString(t, got, want)
+	})
 }
 
 func TestWriteNotes(t *testing.T) {
