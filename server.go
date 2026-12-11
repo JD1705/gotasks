@@ -58,6 +58,16 @@ func (n *NoteServer) retrieveNote(w http.ResponseWriter, r *http.Request) {
 	index, _ := strconv.Atoi(id)
 	note := n.store.GetNote(index)
 
+	if note == nil {
+		http.Error(w, "couldnt find the note, try another ID", http.StatusNotFound)
+		return
+	}
+
+	if note.Title == "" && note.Description == "" {
+		http.Error(w, "couldnt find the note, try another ID", http.StatusNotFound)
+		return
+	}
+
 	w.Header().Add("content-type", "application/json")
 	json.NewEncoder(w).Encode(note)
 }
