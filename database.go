@@ -14,19 +14,23 @@ func (d *DatabaseNoteStore) GetNote(id int) *Note {
 	db, _ := sql.Open("sqlite", d.File)
 	defer db.Close()
 
-	logger.Printf("id: %d\n", id)
-	rows, _ := db.Query("SELECT title, description FROM notes WHERE id == ?", id)
+	rows, err := db.Query("SELECT title, description FROM notes WHERE id == ?", id)
+	if err != nil {
+		logger.Fatalf("An error had occurred during the query: %v", err)
+	}
 	defer rows.Close()
 
 	var title string
 	var description string
 
 	for rows.Next() {
-		rows.Scan(&title, &description)
+		err := rows.Scan(&title, &description)
+		if err != nil {
+			logger.Fatalf("Couldnt read the current rows: %v", err)
+		}
 	}
 
 	note := &Note{Title: title, Description: description}
-	logger.Printf("title: %s | description: %s", title, description)
 	return note
 }
 
@@ -35,14 +39,14 @@ func (d *DatabaseNoteStore) CreateNote(title, description string) {
 	defer db.Close()
 
 	db.Exec("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, title TEXT, description TEXT)")
-	result, _ := db.Exec("INSERT INTO notes (title, description) VALUES (?, ?)", title, description)
-
-	id, _ := result.LastInsertId()
-	logger.Printf("last id: %d\n", id)
+	result, err := db.Exec("INSERT INTO notes (title, description) VALUES (?, ?)", title, description)
+	if err != nil {
+		logger.Fatalf("An error occurred during the insertion: %v", err)
+	}
 
 	rowsAffected, _ := result.RowsAffected()
 	if rowsAffected == 0 {
-		logger.Fatal("no rows where writen")
+		logger.Fatal("Error: No rows were affected during this transaction")
 	}
 }
 
