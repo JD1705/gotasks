@@ -42,8 +42,12 @@ func NewNoteServer(store NoteStore) *NoteServer {
 
 func (n *NoteServer) bodyExtractor(body io.ReadCloser) *Note {
 	var note *Note
+
 	if body != nil {
-		json.NewDecoder(body).Decode(&note)
+		err := json.NewDecoder(body).Decode(&note)
+		if err != nil {
+			return nil
+		}
 		if note.Title == "" || note.Description == "" {
 			return nil
 		}
