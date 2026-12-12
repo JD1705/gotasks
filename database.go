@@ -80,5 +80,16 @@ func (d *DatabaseNoteStore) UpdateNote(id int, note *Note) {
 }
 
 func (d *DatabaseNoteStore) DeleteNote(id int) {
+	db, _ := sql.Open("sqlite", d.File)
+	defer db.Close()
 
+	result, err := db.Exec("DELETE FROM notes WHERE id == ?", id)
+	if err != nil {
+		logger.Fatalf("An error occurred durint the update: %v", err)
+	}
+
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		logger.Fatal("Error: Couldnt delete the row")
+	}
 }
