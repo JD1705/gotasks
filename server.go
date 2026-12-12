@@ -21,8 +21,8 @@ type NoteServer struct {
 }
 
 type Note struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 func NewNoteServer(store NoteStore) *NoteServer {
@@ -48,7 +48,7 @@ func (n *NoteServer) bodyExtractor(body io.ReadCloser) *Note {
 		if err != nil {
 			return nil
 		}
-		if note.Title == "" || note.Description == "" {
+		if note.Title == "" && note.Description == "" {
 			return nil
 		}
 
