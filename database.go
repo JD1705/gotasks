@@ -51,6 +51,32 @@ func (d *DatabaseNoteStore) CreateNote(title, description string) {
 }
 
 func (d *DatabaseNoteStore) UpdateNote(id int, note *Note) {
+	db, _ := sql.Open("sqlite", d.File)
+	defer db.Close()
+
+	var result sql.Result
+	var err error
+	if note.Description != "" && note.Title != "" {
+		result, err = db.Exec("UPDATE notes SET title = ?, description = ? WHERE id == ?", note.Title, note.Description, id)
+	}
+
+	if note.Description != "" && note.Title == "" {
+		result, err = db.Exec("UPDATE notes SET description = ? WHERE id == ?", note.Description, id)
+	}
+
+	if note.Description == "" && note.Title != "" {
+		result, err = db.Exec("UPDATE notes SET title = ? WHERE id == ?", note.Title, id)
+	}
+
+	if err != nil {
+		logger.Fatalf("An error occurred durint the update: %v", err)
+	}
+
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		logger.Fatal("Error: No rows were affected during this transaction")
+	}
+
 }
 
 func (d *DatabaseNoteStore) DeleteNote(id int) {
