@@ -25,15 +25,21 @@ type Note struct {
 	Description string `json:"description,omitempty"`
 }
 
+type NoteWithID struct {
+	ID          int    `json:"id"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+
 func NewNoteServer(store NoteStore) *NoteServer {
 	p := new(NoteServer)
 	p.store = store
 
 	router := http.NewServeMux()
-	router.Handle("/note/read/{id}", http.HandlerFunc(p.retrieveNote))
-	router.Handle("/note/write", http.HandlerFunc(p.writeNote))
-	router.Handle("/note/update/{id}", http.HandlerFunc(p.updateNote))
-	router.Handle("/note/delete/{id}", http.HandlerFunc(p.deleteNote))
+	router.Handle("GET /note/read/{id}", http.HandlerFunc(p.retrieveNote))
+	router.Handle("POST /note/write", http.HandlerFunc(p.writeNote))
+	router.Handle("PUT /note/update/{id}", http.HandlerFunc(p.updateNote))
+	router.Handle("DELETE /note/delete/{id}", http.HandlerFunc(p.deleteNote))
 
 	p.Handler = router
 
