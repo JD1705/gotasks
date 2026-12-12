@@ -35,9 +35,25 @@ func (s *StubNoteStore) CreateNote(title, description string) {
 }
 
 func (s *StubNoteStore) UpdateNote(id int, note *Note) {
-	s.notes[id] = Note{
-		note.Title,
-		note.Description,
+	if note.Description != "" && note.Title != "" {
+		s.notes[id] = Note{
+			Title:       note.Title,
+			Description: note.Description,
+		}
+	}
+
+	if note.Description == "" && note.Title != "" {
+		s.notes[id] = Note{
+			Title:       note.Title,
+			Description: s.notes[id].Description,
+		}
+	}
+
+	if note.Description != "" && note.Title == "" {
+		s.notes[id] = Note{
+			Title:       s.notes[id].Title,
+			Description: note.Description,
+		}
 	}
 }
 
@@ -144,23 +160,6 @@ func TestWriteNotes(t *testing.T) {
 		assertStatusCode(t, gotStatus, wantStatus)
 		assertBodyString(t, got, want)
 	})
-	t.Run("return error with a request with missing fields", func(t *testing.T) {
-		body := &Note{Title: "only a title"}
-		out, _ := json.Marshal(body)
-
-		request := newPostRequest(out)
-		response := httptest.NewRecorder()
-
-		server.ServeHTTP(response, request)
-
-		got := response.Body.String()
-		want := "missing fields\n"
-
-		gotStatus := response.Code
-		wantStatus := http.StatusBadRequest
-		assertStatusCode(t, gotStatus, wantStatus)
-		assertBodyString(t, got, want)
-	})
 }
 
 func TestUpdateNotes(t *testing.T) {
@@ -180,6 +179,20 @@ func TestUpdateNotes(t *testing.T) {
 
 		got := server.store.GetNote(1)
 		want := body
+		assertStatusCode(t, response.Code, http.StatusAccepted)
+		assertNote(t, got, want)
+	})
+	t.Run("update only one field", func(t *testing.T) {
+		body := &Note{Description: "remember to buy tomatos, potatos & onions"}
+		out, _ := json.Marshal(body)
+
+		request, _ := http.NewRequest(http.MethodPut, fmt.Sprintf("/note/update/%d", 1), bytes.NewBuffer(out))
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		got := server.store.GetNote(1)
+		want := &Note{"buy groceries", "remember to buy tomatos, potatos & onions"}
 		assertStatusCode(t, response.Code, http.StatusAccepted)
 		assertNote(t, got, want)
 	})
