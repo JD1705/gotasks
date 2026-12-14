@@ -93,3 +93,34 @@ func (d *DatabaseNoteStore) DeleteNote(id int) {
 		logger.Fatal("Error: Couldnt delete the row")
 	}
 }
+
+func (d *DatabaseNoteStore) ListNotes(limit, offset int) []NoteWithID {
+	db, _ := sql.Open("sqlite", d.File)
+	defer db.Close()
+
+	rows, err := db.Query("SELECT * FROM notes ORDER BY id ASC LIMIT ? OFFSET ?", limit, offset)
+	if err != nil {
+		logger.Fatalf("An error had occurred during the query: %v", err)
+	}
+	defer rows.Close()
+
+	var notes []NoteWithID
+	for rows.Next() {
+		var id int
+		var title string
+		var description string
+		err := rows.Scan(&id, &title, &description)
+		if err != nil {
+			logger.Fatalf("Couldnt read the current rows: %v", err)
+		}
+		note := NoteWithID{
+			ID:          id,
+			Title:       title,
+			Description: description,
+		}
+		notes = append(notes, note)
+
+	}
+	return notes
+
+}
