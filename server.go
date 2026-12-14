@@ -117,8 +117,18 @@ func (n *NoteServer) listNotes(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	page, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 
+	if limit == 0 {
+		limit = 10
+	}
+
+	if page == 0 {
+		page = 1
+	}
+
 	offset := (page - 1) * limit
 
 	notes := n.store.ListNotes(limit, offset)
+
+	w.Header().Add("content-type", "application/json")
 	json.NewEncoder(w).Encode(&notes)
 }
