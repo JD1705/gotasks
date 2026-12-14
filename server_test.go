@@ -61,6 +61,35 @@ func (s *StubNoteStore) DeleteNote(id int) {
 	delete(s.notes, id)
 }
 
+func (s *StubNoteStore) ListNotes(limit, offset int) []NoteWithID {
+	var notes []NoteWithID
+	if offset == limit {
+		for i := range limit + 1 {
+			i += offset
+			if i <= s.id && i > offset && len(notes) < limit {
+				note := NoteWithID{
+					ID:          i,
+					Title:       s.notes[i].Title,
+					Description: s.notes[i].Description,
+				}
+				notes = append(notes, note)
+			}
+		}
+	} else {
+		for i := range limit + 1 {
+			if i <= s.id && i > 0 {
+				note := NoteWithID{
+					ID:          i,
+					Title:       s.notes[i].Title,
+					Description: s.notes[i].Description,
+				}
+				notes = append(notes, note)
+			}
+		}
+	}
+	return notes
+}
+
 func TestReadNotes(t *testing.T) {
 
 	server := NewNoteServer(&StubNoteStore{notes: map[int]Note{
@@ -214,6 +243,101 @@ func TestDeleteNotes(t *testing.T) {
 		got := server.store.GetNote(1)
 		if got != nil {
 			t.Errorf("got %v want %v", got, nil)
+		}
+	})
+}
+
+func TestListNotes(t *testing.T) {
+	store := &StubNoteStore{notes: map[int]Note{
+		1: {"buy groceries", "remember to buy groceries"},
+		2: {"repair the pc", "remember to repair the pc"},
+		3: {"repair the pc", "remember to repair the pc"},
+		4: {"repair the pc", "remember to repair the pc"},
+		5: {"repair the pc", "remember to repair the pc"},
+	}}
+	server := NewNoteServer(store)
+
+	t.Run("return a list with the notes", func(t *testing.T) {
+		store.id = 5
+		request, _ := http.NewRequest(http.MethodGet, "/note/list?limit=10&offset=0", nil)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+
+		assertStatusCode(t, response.Code, http.StatusOK)
+
+		var notesList []NoteWithID
+		json.NewDecoder(response.Body).Decode(&notesList)
+
+		got := notesList
+		want := []NoteWithID{
+			{1, "buy groceries", "remember to buy groceries"},
+			{2, "repair the pc", "remember to repair the pc"},
+			{3, "repair the pc", "remember to repair the pc"},
+			{4, "repair the pc", "remember to repair the pc"},
+			{5, "repair the pc", "remember to repair the pc"},
+		}
+
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v want %v", got, want)
+		}
+	})
+	t.Run("test offset and limit", func(t *testing.T) {
+		store.id = 25
+		store.notes = map[int]Note{
+			1:  {"buy groceries", "remember to buy groceries"},
+			2:  {"repair the pc", "remember to repair the pc"},
+			3:  {"repair the pc", "remember to repair the pc"},
+			4:  {"repair the pc", "remember to repair the pc"},
+			5:  {"repair the pc", "remember to repair the pc"},
+			6:  {"repair the pc", "remember to repair the pc"},
+			7:  {"repair the pc", "remember to repair the pc"},
+			8:  {"repair the pc", "remember to repair the pc"},
+			9:  {"repair the pc", "remember to repair the pc"},
+			10: {"repair the pc", "remember to repair the pc"},
+			11: {"repair the pc", "remember to repair the pc"},
+			12: {"repair the pc", "remember to repair the pc"},
+			13: {"repair the pc", "remember to repair the pc"},
+			14: {"repair the pc", "remember to repair the pc"},
+			15: {"repair the pc", "remember to repair the pc"},
+			16: {"repair the pc", "remember to repair the pc"},
+			17: {"repair the pc", "remember to repair the pc"},
+			18: {"repair the pc", "remember to repair the pc"},
+			19: {"repair the pc", "remember to repair the pc"},
+			20: {"repair the pc", "remember to repair the pc"},
+			21: {"repair the pc", "remember to repair the pc"},
+			22: {"repair the pc", "remember to repair the pc"},
+			23: {"repair the pc", "remember to repair the pc"},
+			24: {"repair the pc", "remember to repair the pc"},
+			25: {"repair the pc", "remember to repair the pc"},
+		}
+		server = NewNoteServer(store)
+		request, _ := http.NewRequest(http.MethodGet, "/note/list?limit=10&offset=2", nil)
+		response := httptest.NewRecorder()
+
+		server.ServeHTTP(response, request)
+		assertStatusCode(t, response.Code, http.StatusOK)
+
+		var notesList []NoteWithID
+		json.NewDecoder(response.Body).Decode(&notesList)
+
+		got := notesList
+		want := []NoteWithID{
+			{10, "repair the pc", "remember to repair the pc"},
+			{11, "repair the pc", "remember to repair the pc"},
+			{12, "repair the pc", "remember to repair the pc"},
+			{13, "repair the pc", "remember to repair the pc"},
+			{14, "repair the pc", "remember to repair the pc"},
+			{15, "repair the pc", "remember to repair the pc"},
+			{16, "repair the pc", "remember to repair the pc"},
+			{17, "repair the pc", "remember to repair the pc"},
+			{18, "repair the pc", "remember to repair the pc"},
+			{19, "repair the pc", "remember to repair the pc"},
+			{20, "repair the pc", "remember to repair the pc"},
+		}
+
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v want %v", got, want)
 		}
 	})
 }
