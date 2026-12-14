@@ -13,6 +13,7 @@ type NoteStore interface {
 	CreateNote(title, description string)
 	UpdateNote(id int, note *Note)
 	DeleteNote(id int)
+	ListNotes(limit, offset int) []NoteWithID
 }
 
 type NoteServer struct {
@@ -37,6 +38,7 @@ func NewNoteServer(store NoteStore) *NoteServer {
 
 	router := http.NewServeMux()
 	router.Handle("GET /note/read/{id}", http.HandlerFunc(p.retrieveNote))
+	router.Handle("GET /note/list", http.HandlerFunc(p.listNotes))
 	router.Handle("POST /note/write", http.HandlerFunc(p.writeNote))
 	router.Handle("PUT /note/update/{id}", http.HandlerFunc(p.updateNote))
 	router.Handle("DELETE /note/delete/{id}", http.HandlerFunc(p.deleteNote))
@@ -109,4 +111,14 @@ func (n *NoteServer) updateNote(w http.ResponseWriter, r *http.Request) {
 func (n *NoteServer) deleteNote(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(strings.TrimPrefix(r.URL.Path, "/note/delete/"))
 	n.store.DeleteNote(id)
+}
+
+func (n *NoteServer) listNotes(w http.ResponseWriter, r *http.Request) {
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	page, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+
+	offset := (page - 1) * limit
+
+	notes := n.store.ListNotes(limit, offset)
+	json.NewEncoder(w).Encode(&notes)
 }
